@@ -1,8 +1,6 @@
 # ArcVault AI — Intelligent Enterprise Automation System
-**First Note:** I intentionally kept the technical documentation in Markdown 
-(.md) format and created an `AGENTS.md` file to better guide AI coding 
-agents, particularly Claude. The objective is to provide the agent with 
-sufficient context about the system,
+**First Note:** I intentionally kept the technical documentation in /docs folder and created an `AGENTS.md` file to better guide AI coding 
+agents, particularly Claude. . Through past experience, i found this an efficient way in prompting and generating features with least problems.
 
 Introduction:
 ArcVault AI is an AI-powered automation system designed to simplify how companies handle customer requests, monitor AI expenses, analyze financial data and retrieve internal knowledge.
@@ -10,6 +8,7 @@ The main idea behind the project is simple: **use AI where understanding is need
 
 All companies, customers, financial records and knowledge documents used in this project are synthetic.
 
+I created also a dasbhoard for easy testing and verification, as the diagram shown below.
 <p align="center">
   <img src="docs/images/dashboard.png" width="100%">
   <br>
