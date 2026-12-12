@@ -17,3 +17,5 @@ Thumbs.db
 .DS_Store
 # Raw debugging captures (may contain senstitive payloads)
 outputs/raw/
+database/reset_operational_data.sql
+backups/
