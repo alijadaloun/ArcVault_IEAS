@@ -46,6 +46,12 @@ Evidence: `outputs/model_comparison.json` (two runs, identical prompt v1.0, sche
 - replaced the WF-06 call with a direct `review_queue` insert
 Tradeoff: no re-ask on invalid JSON; it goes straight to human review. Verified after the change: 5/5 originals pass every check, 36/36 unit tests pass, duplicate/400/403/queue-exclusivity unchanged.
 
+### D-013 — RAG with a free embedding model (2026-12-12)
+`nvidia/nemotron-3.5-embed-1b:free` verified before building WF-04: HTTP 200, 1,314 ms, 2048-dim vectors, cost 0. Qdrant collection `arcvault_kb` (cosine). Access filter (company or ALL; CUSTOMER = PUBLIC only) is applied in code before retrieval; answers are accepted only if every citation was retrieved, otherwise `INSUFFICIENT_EVIDENCE`. Indexing is a separate manual workflow (WF-04a) because the CLI runner starts from the sub-workflow trigger.
+
+### D-014 — Evaluation reporting corrected (2026-12-12)
+`evaluation_results.json` previously (a) counted fixtures without WF-01 labels (EXT-009/010/011, router-only) as failed, and (b) summed the whole `llm_calls` table, so its $78.45 / 5.43M tokens were the seeded SIMULATED FinOps rows. The script now reports `scored`, `not_scored` and `failures`, and usage of the run only (from each record's `processing_metadata`, ACTUAL, $0). Rescored from saved evidence with `run_samples.py --rescore`: no new LLM calls, no record changed. EXT-006's real HTTP 500 is kept as a failure.
+
 ## Issues encountered
 
 ### I-001 — Assessment `.docx` text extraction failed with UnicodeEncodeError (2026-12-12)
@@ -59,3 +65,12 @@ Run 1: `muse-ember` returned empty content for 15/16 cases. A diagnostic call sh
 
 ### I-004 — Free-tier daily cap (`free-models-per-day`) (2026-12-12)
 `nvidia/nemotron-3.5-super-vl:free` returned HTTP 429 `free-models-per-day` on every call in run 2 (and empty/no choices in run 1), so it could not be evaluated. The account is on the free tier (`GET /key`: `is_free_tier: true`, usage $0). Consequence: live calls are budgeted; WF-01 treats 429 as transient (one backoff retry, then ESC-005 human review).
+
+### I-005 — EXT-006 HTTP 500 during the live evaluation (2026-12-12)
+A transient MySQL `ETIMEDOUT` aborted the workflow. Resubmitting recovered the same request. **Fix:** MySQL nodes retry 3 times. The original failure stays in the evidence.
+
+### I-006 — Reviewer decision returned 409 although it was stored (2026-12-12)
+The MySQL UPDATE output has no `affectedRows`. **Fix:** check PENDING status and company in the reviewer authentication query before updating.
+
+### I-007 — n8n build and publish issues (2026-12-12)
+`{{` inside expression strings and the reserved word `caller` broke expressions (moved into Code nodes / renamed); a caller cannot be published before its callee (callee-first publish order); WF-01 returned dispatch output to sub-workflow callers (added Return Record).

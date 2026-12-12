@@ -1,10 +1,12 @@
 # ArcVault AI — Intelligent Enterprise Automation System
+**First Note:** I intentionally kept the technical documentation in Markdown 
+(.md) format and created an `AGENTS.md` file to better guide AI coding 
+agents, particularly Claude. The objective is to provide the agent with 
+sufficient context about the system,
 
+Introduction:
 ArcVault AI is an AI-powered automation system designed to simplify how companies handle customer requests, monitor AI expenses, analyze financial data and retrieve internal knowledge.
-
 The main idea behind the project is simple: **use AI where understanding is needed, deterministic code where accuracy matters, and human intervention where uncertainty exists.**
-
-The project was developed for the Valsoft AI Engineer Technical Assessment, starting with customer support intake and triage and extending into a modular enterprise automation system.
 
 All companies, customers, financial records and knowledge documents used in this project are synthetic.
 
@@ -124,9 +126,10 @@ Additional testing covered ambiguous requests, multiple intentions, prompt injec
 During manual testing, a request containing three competing intentions received a confidence score of 60% and was correctly escalated for human review.
 
 - Original assessment samples: **5/5 passed**
-- Last reported automated test run: **55/55 passed**
+- Additional test set (11 cases): **7 of 8 scored cases passed every check**; the 8th returned a transient HTTP 500 (EXT-006, MySQL timeout; retries added afterwards); 3 router-only cases not scored by WF-01
+- Offline automated tests: **55/55 passed**
 - Knowledge retrieval end-to-end checks: **4/4 passed**
-- Reported live inference cost: **$0**
+- Live inference cost: **$0** (37,256 tokens for the evaluation run; seeded SIMULATED FinOps costs are demo data, not usage)
 
 The actual execution results are available in the [outputs/](outputs/) directory.
 

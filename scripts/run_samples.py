@@ -1,6 +1,7 @@
 """Send fixtures through the LIVE WF-01 webhook, validate, score, and export actual results.
 
 Usage: .venv\\Scripts\\python scripts/run_samples.py [--set original|additional|all]
+       .venv\\Scripts\\python scripts/run_samples.py --rescore   (recompute evaluation_results.json from saved evidence; no LLM calls)
 Outputs: outputs/original_sample_results.json, outputs/additional_test_results.json,
          outputs/evaluation_results.json
 """
@@ -76,10 +77,85 @@ def run_set(name, fixture_path, schema):
     return out
 
 
+def agg(rows):
+    """Cases without expected labels (router-only fixtures) are reported as not scored, not as failures."""
+    n = len(rows); scored = [r for r in rows if r["checks"]]
+    ck = [r["checks"] for r in scored]
+    keys = sorted({k for c in ck for k in c})
+    lat = [r["client_latency_ms"] for r in rows if r.get("client_latency_ms") is not None]
+    failures = [{"fixture_id": r["fixture_id"], "reason": f"HTTP {r['http_status']}" if r["http_status"] != 200
+                 else "schema invalid" if not r["schema_valid"] else "failed: " + ",".join(k for k, v in r["checks"].items() if not v)}
+                for r in rows if r["http_status"] != 200 or not r["schema_valid"] or (r["checks"] and not all(r["checks"].values()))]
+    not_scored = [r["fixture_id"] for r in rows if r["http_status"] == 200 and not r["checks"]]
+    return {"cases": n, "http_200": sum(r["http_status"] == 200 for r in rows),
+            "schema_valid": sum(bool(r["schema_valid"]) for r in rows),
+            "scored": len(scored) + sum(1 for r in rows if r["http_status"] != 200),
+            "all_checks_passed": sum(all(c.values()) for c in ck),
+            "not_scored": {"count": len(not_scored), "fixture_ids": not_scored,
+                           "reason": "no WF-01 expected labels (router-only / out-of-scope fixtures)"},
+            "failures": failures,
+            "per_check": {k: f"{sum(c.get(k, False) for c in ck if k in c)}/{sum(k in c for c in ck)}" for k in keys},
+            "avg_client_latency_ms": int(sum(lat) / len(lat)) if lat else None}
+
+
+def run_usage(results):
+    """LLM usage of THIS run only: summed from the returned records' processing_metadata (live calls).
+    Seeded SIMULATED llm_calls rows (FinOps demo data) are never included."""
+    recs = [r["record"] for rows in results.values() for r in rows
+            if isinstance(r.get("record"), dict) and "processing_metadata" in r["record"]]
+    md = [x["processing_metadata"] for x in recs]
+    s = lambda k: sum(m.get(k) or 0 for m in md)  # noqa: E731
+    costs = [m.get("cost_usd") for m in md]
+    return {"source": "processing_metadata of this run's returned records (ACTUAL, live free model)",
+            "records_with_usage": len(md), "input_tokens": s("input_tokens"), "output_tokens": s("output_tokens"),
+            "total_tokens": s("input_tokens") + s("output_tokens"),
+            "cost_usd_actual": round(sum(c for c in costs if c is not None), 6) if any(c is not None for c in costs) else None,
+            "records_with_unknown_cost": sum(c is None for c in costs),
+            "simulated_cost_included": False}
+
+
+def build_eval(results, reliability, run_at=None):
+    return {"run_at": run_at or datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": ENV.get("OPENROUTER_TRIAGE_MODEL"),
+            "sets": {k: agg(v) for k, v in results.items()}, "reliability": reliability, "llm_usage_this_run": run_usage(results)}
+
+
+def rescore():
+    """Recompute evaluation_results.json from saved evidence. No LLM or webhook calls; records are not modified."""
+    schema = load_json("schemas/support_ticket.schema.json")
+    old = load_json("outputs/evaluation_results.json")
+    def row(fid, scen, status, rec, exp, lat):
+        ok = isinstance(rec, dict) and "schema_version" in rec
+        valid = False
+        if ok:
+            try:
+                jsonschema.validate(rec, schema); valid = True
+            except jsonschema.ValidationError:
+                pass
+        return {"fixture_id": fid, "scenario": scen, "http_status": status, "client_latency_ms": lat,
+                "schema_valid": valid, "checks": checks(rec, exp or {}) if ok else {}, "record": rec}
+    fx = load_json("data/original_sample_requests.json")["requests"]
+    orig = [row(c["request_id"], c.get("scenario"), 200, rec, c.get("expected"), None)   # file holds only HTTP-200 records
+            for c, rec in zip(fx, load_json("outputs/original_sample_results.json"))]
+    fxa = {c["request_id"]: c for c in load_json("data/additional_test_requests.json")["requests"]}
+    add = [row(r["fixture_id"], r.get("scenario"), r["http_status"], r["record"], fxa[r["fixture_id"]].get("expected"), r.get("client_latency_ms"))
+           for r in load_json("outputs/additional_test_results.json")]
+    ev = build_eval({"original": orig, "additional": add}, old.get("reliability"), old.get("run_at"))
+    for k in ev["sets"]:  # per-case client latency of the original set was not stored; keep the measured average
+        if ev["sets"][k]["avg_client_latency_ms"] is None:
+            ev["sets"][k]["avg_client_latency_ms"] = (old.get("sets", {}).get(k) or {}).get("avg_client_latency_ms")
+    ev["rescored_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    ev["note"] = "Rescored from saved evidence (no new LLM calls). Average latencies are those measured in the original run."
+    (ROOT / "outputs/evaluation_results.json").write_text(json.dumps(ev, indent=2), encoding="utf-8")
+    print(json.dumps({k: v for k, v in ev.items() if k != "sets"} | {"sets": {k: {x: y for x, y in v.items() if x != "per_check"} for k, v in ev["sets"].items()}}, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=["original", "additional", "all"], default="all")
+    ap.add_argument("--rescore", action="store_true", help="recompute evaluation_results.json from saved evidence (no LLM calls)")
     a = ap.parse_args()
+    if a.rescore:
+        return rescore()
     schema = load_json("schemas/support_ticket.schema.json")
     results = {}
     if a.set in ("original", "all"):
@@ -103,26 +179,11 @@ def main():
         both = cur.fetchone()[0]
         cur.execute("SELECT COUNT(*) - COUNT(DISTINCT request_id, queue) FROM queue_dispatches")
         dup_dispatch = cur.fetchone()[0]
-        cur.execute("SELECT COUNT(*), SUM(status='SUCCESS'), SUM(total_tokens), SUM(cost_usd) FROM llm_calls")
-        calls = cur.fetchone()
     db.close()
 
-    def agg(rows):
-        n = len(rows); ck = [r["checks"] for r in rows]
-        keys = sorted({k for c in ck for k in c})
-        return {"cases": n, "http_200": sum(r["http_status"] == 200 for r in rows),
-                "schema_valid": sum(r["schema_valid"] for r in rows),
-                "all_checks_passed": sum(bool(c) and all(c.values()) for c in ck),
-                "per_check": {k: f"{sum(c.get(k, False) for c in ck if k in c)}/{sum(k in c for c in ck)}" for k in keys},
-                "avg_client_latency_ms": int(sum(r["client_latency_ms"] for r in rows) / n) if n else None}
-
-    ev = {"run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": ENV.get("OPENROUTER_TRIAGE_MODEL"),
-          "sets": {k: agg(v) for k, v in results.items()},
-          "reliability": {"duplicate_resubmission": {"http_status": dup_status, "duplicate_flag": dup_body.get("duplicate") is True},
-                          "invalid_input_http_status": bad_status, "missing_token_http_status": noauth,
-                          "requests_in_both_standard_and_review_queue": both, "duplicate_dispatch_rows": dup_dispatch},
-          "llm_calls_logged": {"total": calls[0], "success": int(calls[1] or 0), "total_tokens": int(calls[2] or 0),
-                               "cost_usd": float(calls[3]) if calls[3] is not None else None}}
+    ev = build_eval(results, {"duplicate_resubmission": {"http_status": dup_status, "duplicate_flag": dup_body.get("duplicate") is True},
+                              "invalid_input_http_status": bad_status, "missing_token_http_status": noauth,
+                              "requests_in_both_standard_and_review_queue": both, "duplicate_dispatch_rows": dup_dispatch})
     (ROOT / "outputs/evaluation_results.json").write_text(json.dumps(ev, indent=2), encoding="utf-8")
     print(json.dumps(ev, indent=1))
 

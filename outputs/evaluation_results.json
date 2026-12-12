@@ -6,7 +6,14 @@
       "cases": 5,
       "http_200": 5,
       "schema_valid": 5,
+      "scored": 5,
       "all_checks_passed": 5,
+      "not_scored": {
+        "count": 0,
+        "fixture_ids": [],
+        "reason": "no WF-01 expected labels (router-only / out-of-scope fixtures)"
+      },
+      "failures": [],
       "per_check": {
         "category": "5/5",
         "destination_queue": "5/5",
@@ -34,7 +41,23 @@
       "cases": 11,
       "http_200": 10,
       "schema_valid": 10,
+      "scored": 8,
       "all_checks_passed": 7,
+      "not_scored": {
+        "count": 3,
+        "fixture_ids": [
+          "EXT-009",
+          "EXT-010",
+          "EXT-011"
+        ],
+        "reason": "no WF-01 expected labels (router-only / out-of-scope fixtures)"
+      },
+      "failures": [
+        {
+          "fixture_id": "EXT-006",
+          "reason": "HTTP 500"
+        }
+      ],
       "per_check": {
         "category": "3/3",
         "destination_queue": "5/5",
@@ -59,10 +82,16 @@
     "requests_in_both_standard_and_review_queue": 0,
     "duplicate_dispatch_rows": 0
   },
-  "llm_calls_logged": {
-    "total": 49,
-    "success": 49,
-    "total_tokens": 5431267,
-    "cost_usd": 78.45
-  }
+  "llm_usage_this_run": {
+    "source": "processing_metadata of this run's returned records (ACTUAL, live free model)",
+    "records_with_usage": 15,
+    "input_tokens": 26871,
+    "output_tokens": 10385,
+    "total_tokens": 37256,
+    "cost_usd_actual": 0,
+    "records_with_unknown_cost": 0,
+    "simulated_cost_included": false
+  },
+  "rescored_at": "2026-12-12T15:15:32+00:00",
+  "note": "Rescored from saved evidence (no new LLM calls). Average latencies are those measured in the original run."
 }
