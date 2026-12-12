@@ -1,0 +1,19 @@
+# Secrets — never commit
+.env
+*.env.local
+# Confidential assessment document must never enter the repository
+*.docx
+~$*
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Local / editor
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
+# Raw debugging captures (may contain senstitive payloads)
+outputs/raw/

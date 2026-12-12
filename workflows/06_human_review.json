@@ -1,0 +1,437 @@
+{
+  "id": "ArcVaultWF06Revw",
+  "name": "WF-06 — Shared Human Review",
+  "nodes": [
+    {
+      "id": "ab00fa68-f752-5a5a-bffa-35f90d1cf869",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320
+      ],
+      "parameters": {
+        "content": "## WF-06 Shared Human Review\n**Intake** (called by WF-00…WF-03): one PENDING review per item, with origin, severity and team.\n**Decision** (`POST /webhook/arcvault/review/decision`, reviewer token): records decision, notes, reviewer and time — only for PENDING items of the reviewer's own company.",
+        "width": 620,
+        "height": 200,
+        "color": 4
+      }
+    },
+    {
+      "id": "01d4dd8d-c9da-5ac6-8d3d-d838f3d4b523",
+      "name": "When Called by Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "origin_workflow",
+              "type": "any"
+            },
+            {
+              "name": "company_id",
+              "type": "any"
+            },
+            {
+              "name": "request_id",
+              "type": "any"
+            },
+            {
+              "name": "source_ref",
+              "type": "any"
+            },
+            {
+              "name": "severity",
+              "type": "any"
+            },
+            {
+              "name": "assigned_team",
+              "type": "any"
+            },
+            {
+              "name": "reasons",
+              "type": "any"
+            },
+            {
+              "name": "rule_ids",
+              "type": "any"
+            },
+            {
+              "name": "payload",
+              "type": "any"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d4c96184-7119-56e1-8d30-b9e1837bb643",
+      "name": "Validate Review Item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Validate a review request from any workflow and build its row.\nconst p = $input.first().json;\nconst SEVERITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];\nconst missing = ['origin_workflow', 'company_id'].filter(k => !p[k]);\nif (!p.request_id && !p.source_ref) missing.push('request_id or source_ref');\nif (missing.length) throw new Error('WF-06 input missing: ' + missing.join(', '));\nconst ref = p.request_id || p.source_ref;\nreturn [{ json: {\n  review_key: p.origin_workflow + ':' + ref,                 // one open review per origin + item\n  request_id: p.request_id || null, source_ref: p.request_id ? null : p.source_ref,\n  company_id: p.company_id, origin_workflow: p.origin_workflow,\n  event_type: p.origin_workflow === 'WF-01' ? 'SUPPORT_ESCALATION' : (p.origin_workflow + '_ESCALATION'),\n  severity: SEVERITIES.includes(p.severity) ? p.severity : 'MEDIUM',\n  assigned_team: p.assigned_team || null,\n  escalation_rule_ids: JSON.stringify(p.rule_ids || []), review_reasons: JSON.stringify(p.reasons || []),\n  original_payload: JSON.stringify(p.payload ?? {}),\n} }];\n"
+      }
+    },
+    {
+      "id": "e16dec4a-0659-598b-bd32-b8c1e8a2f3d6",
+      "name": "Save Review Item",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "review_queue"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "review_key",
+              "value": "={{ $json.review_key }}"
+            },
+            {
+              "column": "request_id",
+              "value": "={{ $json.request_id }}"
+            },
+            {
+              "column": "source_ref",
+              "value": "={{ $json.source_ref }}"
+            },
+            {
+              "column": "company_id",
+              "value": "={{ $json.company_id }}"
+            },
+            {
+              "column": "origin_workflow",
+              "value": "={{ $json.origin_workflow }}"
+            },
+            {
+              "column": "event_type",
+              "value": "={{ $json.event_type }}"
+            },
+            {
+              "column": "severity",
+              "value": "={{ $json.severity }}"
+            },
+            {
+              "column": "assigned_team",
+              "value": "={{ $json.assigned_team }}"
+            },
+            {
+              "column": "escalation_rule_ids",
+              "value": "={{ $json.escalation_rule_ids }}"
+            },
+            {
+              "column": "review_reasons",
+              "value": "={{ $json.review_reasons }}"
+            },
+            {
+              "column": "original_payload",
+              "value": "={{ $json.original_payload }}"
+            },
+            {
+              "column": "review_status",
+              "value": "PENDING"
+            }
+          ]
+        },
+        "options": {
+          "skipOnConflict": true
+        }
+      },
+      "credentials": {
+        "mySql": {
+          "id": "ArcVaultMySQL001",
+          "name": "ArcVault MySQL (app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "97ffab69-930f-54f1-bdae-914266fc5c0e",
+      "name": "Review Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const p = $('Validate Review Item').first().json;\nreturn [{ json: { review_key: p.review_key, destination_queue: 'HUMAN_REVIEW', review_status: 'PENDING', assigned_team: p.assigned_team, severity: p.severity } }];\n"
+      }
+    },
+    {
+      "id": "a9046263-8bfb-5f55-a48b-f1d139aaee25",
+      "name": "Review Decision Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "arcvault/review/decision",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "8beb4510-7013-5722-95c5-06e4cc578af8"
+    },
+    {
+      "id": "014244c6-a75b-523a-9742-152de0470a17",
+      "name": "Authenticate Reviewer",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT t.company_id, t.label, q.review_status FROM company_api_tokens t LEFT JOIN review_queue q ON q.review_id = $2 AND q.company_id = t.company_id WHERE t.token_sha256 = SHA2($1, 256) AND t.role = 'REVIEWER' AND t.is_active = 1",
+        "options": {
+          "queryReplacement": "={{ [String($json.headers['x-arcvault-token'] || ''), Number($json.body?.review_id) || 0] }}"
+        }
+      },
+      "credentials": {
+        "mySql": {
+          "id": "ArcVaultMySQL001",
+          "name": "ArcVault MySQL (app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "15115ffe-9214-5aa2-943d-c5b27f5455d0",
+      "name": "Validate Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Authenticate reviewer (hashed token, REVIEWER role) and validate the decision.\nconst auth = $input.first().json;\nconst body = $('Review Decision Webhook').first().json.body || {};\nconst DECISIONS = ['APPROVED', 'REJECTED', 'REASSIGNED', 'RESOLVED'];\nif (!auth.company_id) return [{ json: { valid: false, status: 401, error: 'invalid or missing reviewer token' } }];\nconst errors = [];\nif (!Number.isInteger(body.review_id) || body.review_id < 1) errors.push('review_id must be a positive integer');\nif (!DECISIONS.includes(body.decision)) errors.push('decision must be one of ' + DECISIONS.join(', '));\nif (body.notes != null && (typeof body.notes !== 'string' || body.notes.length > 2000)) errors.push('notes must be a string up to 2000 chars');\nif (errors.length) return [{ json: { valid: false, status: 400, error: errors.join('; ') } }];\nif (auth.review_status !== 'PENDING') return [{ json: { valid: false, status: 409, error: 'review not found in your company, or already decided' } }];\nreturn [{ json: { valid: true, review_id: body.review_id, decision: body.decision, notes: body.notes || null,\n                  reviewer_id: auth.label, company_id: auth.company_id } }];\n"
+      }
+    },
+    {
+      "id": "7414adca-b050-5a73-9fcd-8a3c1ff48791",
+      "name": "Decision Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c73253e3-c951-5a06-955d-752e612174b8",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b4d8e114-a94c-50a8-9e92-b9466587ad14",
+      "name": "Record Decision",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        960,
+        240
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE review_queue SET review_status = $1, final_decision = $2, reviewer_notes = $3, reviewer_id = $4, reviewed_at = UTC_TIMESTAMP(3) WHERE review_id = $5 AND company_id = $6 AND review_status = 'PENDING'",
+        "options": {
+          "queryReplacement": "={{ [$('Validate Decision').first().json.decision, $('Validate Decision').first().json.decision, $('Validate Decision').first().json.notes, $('Validate Decision').first().json.reviewer_id, $('Validate Decision').first().json.review_id, $('Validate Decision').first().json.company_id] }}"
+        }
+      },
+      "credentials": {
+        "mySql": {
+          "id": "ArcVaultMySQL001",
+          "name": "ArcVault MySQL (app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "f869e106-0dec-5426-8767-c12d5742615d",
+      "name": "Respond Decision",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { recorded: true, review_id: $('Validate Decision').first().json.review_id, decision: $('Validate Decision').first().json.decision, reviewer_id: $('Validate Decision').first().json.reviewer_id } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "5d92719b-545c-598d-9dc2-49d1ee5540f9",
+      "name": "Respond Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { recorded: false, error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Called by Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Review Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Review Item": {
+      "main": [
+        [
+          {
+            "node": "Save Review Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Review Item": {
+      "main": [
+        [
+          {
+            "node": "Review Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Decision Webhook": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticate Reviewer": {
+      "main": [
+        [
+          {
+            "node": "Validate Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Decision": {
+      "main": [
+        [
+          {
+            "node": "Decision Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Valid?": {
+      "main": [
+        [
+          {
+            "node": "Record Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Decision": {
+      "main": [
+        [
+          {
+            "node": "Respond Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,222 @@
+{
+  "id": "ArcVaultWF04Indx",
+  "name": "WF-04a — Knowledge Indexing",
+  "nodes": [
+    {
+      "id": "ab00fa68-f752-5a5a-bffa-35f90d1cf869",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -420
+      ],
+      "parameters": {
+        "content": "## WF-04a Knowledge Indexing (manual)\nRead synthetic `knowledge_base/*.md` → chunk (~500 tokens, 75 overlap, deterministic ids) → free embeddings (2048-dim) → upsert into Qdrant `arcvault_kb`. Re-running updates the same points.",
+        "width": 640,
+        "height": 160,
+        "color": 4
+      }
+    },
+    {
+      "id": "73bd7ba7-fb06-5887-80ab-84838b594a35",
+      "name": "Index Knowledge Base",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "aba40039-ead6-519c-959a-cae1fb92195f",
+      "name": "Create Collection",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "http://arcvault-qdrant:6333/collections/arcvault_kb",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vectors: { size: 2048, distance: \"Cosine\" } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "09f1eacc-b50f-5143-8585-80f440513e54",
+      "name": "Read Knowledge Files",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/knowledge_base/*.md",
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "aecea86d-9016-5839-91ad-05c89e0505dc",
+      "name": "Chunk Documents",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Parse front matter + split each document into ~500-token chunks (75-token overlap), deterministic ids.\nconst crypto = require('crypto');\nconst out = [];\nfor (let i = 0; i < $input.all().length; i++) {\n  const text = (await this.helpers.getBinaryDataBuffer(i, 'data')).toString('utf8');\n  const m = text.match(/^---\\n([\\s\\S]*?)\\n---\\n([\\s\\S]*)$/);\n  if (!m) continue;\n  const meta = {};\n  for (const line of m[1].split('\\n')) { const k = line.indexOf(':'); if (k > 0) meta[line.slice(0, k).trim()] = line.slice(k + 1).trim().replace(/^\"|\"$/g, ''); }\n  const words = m[2].split(/\\s+/).filter(Boolean);\n  const SIZE = 375, OVERLAP = 56;               // ~500 / ~75 tokens at ~0.75 words per token\n  for (let s = 0, n = 0; s < words.length; s += SIZE - OVERLAP, n++) {\n    const chunk = words.slice(s, s + SIZE).join(' ');\n    const h = crypto.createHash('md5').update(meta.document_id + ':' + meta.version + ':' + n).digest('hex');\n    out.push({ json: { id: `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`,\n      document_id: meta.document_id, title: meta.title, version: meta.version, company_id: meta.company_id,\n      access_level: meta.access_level, chunk_index: n, text: chunk } });\n    if (s + SIZE >= words.length) break;\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "27f9cd12-4676-541d-92ae-89de1e236bd8",
+      "name": "Embed Chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/embeddings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"nvidia/nemotron-3.5-embed-1b:free\", input: $input.all().map(i => i.json.text) }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ArcVaultORouter1",
+          "name": "OpenRouter API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 4000,
+      "executeOnce": true
+    },
+    {
+      "id": "bcbab46c-4f63-5aff-8825-d6d258250997",
+      "name": "Build Points",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Pair each chunk with its embedding -> Qdrant points.\nconst chunks = $('Chunk Documents').all().map(i => i.json);\nconst data = ($json.data || []).slice().sort((a, b) => a.index - b.index);\nif (data.length !== chunks.length) throw new Error(`embedding count ${data.length} != chunk count ${chunks.length}`);\nreturn [{ json: { points: chunks.map((c, k) => ({ id: c.id, vector: data[k].embedding, payload: c })), model: $json.model } }];\n"
+      }
+    },
+    {
+      "id": "aeea456a-9dac-561b-9d7b-e642ac9a1dd0",
+      "name": "Upsert to Qdrant",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "http://arcvault-qdrant:6333/collections/arcvault_kb/points?wait=true",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ points: $json.points }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Index Knowledge Base": {
+      "main": [
+        [
+          {
+            "node": "Create Collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Collection": {
+      "main": [
+        [
+          {
+            "node": "Read Knowledge Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Knowledge Files": {
+      "main": [
+        [
+          {
+            "node": "Chunk Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Documents": {
+      "main": [
+        [
+          {
+            "node": "Embed Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed Chunks": {
+      "main": [
+        [
+          {
+            "node": "Build Points",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Points": {
+      "main": [
+        [
+          {
+            "node": "Upsert to Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

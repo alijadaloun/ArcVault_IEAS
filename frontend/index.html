@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArcVault AI — Demo Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">AV</span><div><strong>ArcVault AI</strong><small>Intelligent request automation · demo dashboard</small></div></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="assessment" class="tab-assessment">Assessment: Support Triage</button>
+    <button data-tab="playground" class="tab-ext">Enterprise Playground</button>
+    <button data-tab="review" class="tab-ext">Human Review</button>
+  </nav>
+  <div class="health" id="health" title="Live service reachability (checked by the local server)">
+    <span data-svc="n8n">n8n</span><span data-svc="mysql">MySQL</span><span data-svc="qdrant">Qdrant</span>
+  </div>
+</header>
+
+<main>
+<!-- ============================== OVERVIEW ============================== -->
+<section id="overview" class="panel active">
+  <div class="intro">
+    <h1>How ArcVault AI works</h1>
+    <p>Every decision is made by the n8n workflows. This dashboard only sends requests through a localhost proxy and displays what the workflows return. No model is called until you press a <em>Send</em> or <em>Run</em> button.</p>
+    <div class="legend"><span class="pill assessment">Assessment deliverable</span><span class="pill ext">Optional enterprise extension</span><span class="pill shared">Shared component</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>System architecture</h2><span class="tag static">Static design diagram: not an execution trace</span></div>
+    <svg class="arch" viewBox="0 0 1000 500" role="img" aria-label="ArcVault AI architecture">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+      <!-- edges -->
+      <path class="edge assess" d="M105 235 V65 H468"/><text class="elabel" x="200" y="57">assessment webhook (direct)</text>
+      <path class="edge" d="M190 260 H238"/>
+      <path class="edge" d="M410 260 C440 260 440 65 468 65"/>
+      <path class="edge" d="M410 260 C445 260 445 155 468 155"/>
+      <path class="edge" d="M410 260 H468"/>
+      <path class="edge" d="M410 260 C445 260 445 335 468 335"/>
+      <path class="edge review" d="M325 285 C325 445 400 445 468 445"/><text class="elabel" x="300" y="380">low confidence / denied</text>
+      <path class="edge review" d="M640 65 H660 V445 H642"/><path class="edge review" d="M640 155 H660"/><path class="edge review" d="M640 245 H660"/>
+      <text class="elabel" x="666" y="300">escalations</text>
+      <path class="edge sched" d="M190 445 C320 445 330 170 468 160"/><path class="edge sched" d="M190 450 C340 450 350 255 468 250"/>
+      <path class="edge" d="M640 60 H758"/><text class="elabel" x="676" y="52">every LLM call</text>
+      <path class="edge" d="M845 90 V188"/><text class="elabel" x="852" y="145">logs llm_calls</text>
+      <path class="edge" d="M640 150 C700 150 700 205 758 205"/>
+      <path class="edge" d="M640 240 C700 240 700 222 758 222"/>
+      <path class="edge" d="M642 445 C720 445 720 232 758 232"/>
+      <path class="edge" d="M640 335 H758"/>
+      <path class="edge" d="M845 418 V362"/>
+      <!-- nodes -->
+      <g class="node client"><rect x="20" y="235" width="170" height="50" rx="10"/><text x="105" y="256">Clients / this UI</text><text class="sub" x="105" y="272">via localhost proxy</text></g>
+      <g class="node ext"><rect x="240" y="235" width="170" height="50" rx="10"/><text x="325" y="256">WF-00 Master Router</text><text class="sub" x="325" y="272">auth · LLM domain · role rules</text></g>
+      <g class="node assessment"><rect x="470" y="40" width="170" height="50" rx="10"/><text x="555" y="61">WF-01 Support Triage</text><text class="sub" x="555" y="77">classify · enrich · route</text></g>
+      <g class="node ext"><rect x="470" y="130" width="170" height="50" rx="10"/><text x="555" y="151">WF-02 AI FinOps</text><text class="sub" x="555" y="167">AI spend vs budget</text></g>
+      <g class="node ext"><rect x="470" y="220" width="170" height="50" rx="10"/><text x="555" y="241">WF-03 Financial Intel.</text><text class="sub" x="555" y="257">P&amp;L · anomalies · invoices</text></g>
+      <g class="node ext"><rect x="470" y="310" width="170" height="50" rx="10"/><text x="555" y="331">WF-04 Knowledge (RAG)</text><text class="sub" x="555" y="347">retrieve · grounded answer</text></g>
+      <g class="node shared"><rect x="470" y="420" width="170" height="50" rx="10"/><text x="555" y="441">WF-06 Human Review</text><text class="sub" x="555" y="457">queue · reviewer decisions</text></g>
+      <g class="node ext"><rect x="20" y="420" width="170" height="50" rx="10"/><text x="105" y="441">WF-05 Scheduler</text><text class="sub" x="105" y="457">schedules disabled</text></g>
+      <g class="node shared"><rect x="760" y="35" width="170" height="55" rx="10"/><text x="845" y="57">Shared LLM Call</text><text class="sub" x="845" y="74">OpenRouter · free model</text></g>
+      <g class="node store"><rect x="760" y="190" width="170" height="55" rx="10"/><text x="845" y="212">MySQL arcvault_ai</text><text class="sub" x="845" y="229">tickets · reviews · reports</text></g>
+      <g class="node store"><rect x="760" y="310" width="170" height="50" rx="10"/><text x="845" y="331">Qdrant arcvault_kb</text><text class="sub" x="845" y="347">2048-dim vectors</text></g>
+      <g class="node ext"><rect x="760" y="420" width="170" height="50" rx="10"/><text x="845" y="441">WF-04a Indexing</text><text class="sub" x="845" y="457">manual · embeddings</text></g>
+    </svg>
+  </div>
+
+  <h2 class="section-title">Modules</h2>
+  <div class="modules" id="modules"></div>
+</section>
+
+<!-- ============================== ASSESSMENT ============================== -->
+<section id="assessment" class="panel">
+  <div class="banner assessment"><strong>Assessment deliverable</strong>: WF-01 Customer Support Triage, called directly at <code>POST /webhook/arcvault/triage</code>. Expected labels are provisional human labels. PASS/FAIL compares them with the live workflow output.</div>
+  <div class="card">
+    <div class="card-head"><h2>Original assessment samples</h2><span class="tag">Each run is one live free-model request</span></div>
+    <table class="samples"><thead><tr><th>ID</th><th>Message</th><th>Expected</th><th>Actual</th><th>Result</th><th></th></tr></thead><tbody id="sampleRows"><tr><td colspan="6" class="muted">Loading samples…</td></tr></tbody></table>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Custom request</h2></div>
+    <div class="form-row">
+      <select id="triageSource"><option>Email</option><option>Web Form</option><option>Support Portal</option></select>
+      <textarea id="triageMsg" rows="3" placeholder="Type a customer message…"></textarea>
+      <button id="triageSend" class="primary">Send to WF-01</button>
+    </div>
+  </div>
+  <div id="triageOut"></div>
+</section>
+
+<!-- ============================== PLAYGROUND ============================== -->
+<section id="playground" class="panel">
+  <div class="banner ext"><strong>Optional enterprise extension</strong>: requests go to the WF-00 Master Router (<code>POST /webhook/arcvault/request</code>). The router decides the domain, applies role authorization and calls the specialized workflow.</div>
+  <div class="card">
+    <div class="card-head"><h2>Request</h2><span class="tag warn">Demonstration identity selector: not production authentication</span></div>
+    <div class="form-row">
+      <select id="profile">
+        <option value="ARCVAULT_CUSTOMER">ArcVault · Customer</option>
+        <option value="ARCVAULT_EMPLOYEE">ArcVault · Employee</option>
+        <option value="ARCVAULT_FINANCE">ArcVault · Finance</option>
+        <option value="NORTHWIND_FINANCE">Northwind · Finance</option>
+      </select>
+      <textarea id="reqMsg" rows="3" placeholder="Ask anything, or pick an example below…"></textarea>
+      <button id="reqSend" class="primary">Send to WF-00</button>
+    </div>
+    <p class="hint">The server maps the selected identity to a token stored in <code>.env</code>. The browser never sees a token.</p>
+    <div class="examples" id="examples"></div>
+  </div>
+  <div id="reqOut"></div>
+</section>
+
+<!-- ============================== REVIEW ============================== -->
+<section id="review" class="panel">
+  <div class="banner ext"><strong>WF-06 Shared Human Review</strong>: pending items are read from MySQL (read-only). Decisions go to <code>POST /webhook/arcvault/review/decision</code> with the demo reviewer identity (ArcVault).</div>
+  <div class="card">
+    <div class="card-head"><h2>Pending reviews</h2><button id="reviewLoad">Refresh</button></div>
+    <div id="reviewList" class="muted">Press Refresh to load pending items.</div>
+  </div>
+  <div id="reviewOut"></div>
+</section>
+</main>
+
+<footer>Synthetic data only (fictional companies). Live results come from the local n8n workflows using free models. The dashboard contains no business logic.</footer>
+<script src="/app.js"></script>
+</body>
+</html>

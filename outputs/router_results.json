@@ -1,0 +1,74 @@
+{
+  "bad_token": 401,
+  "empty_message": 400,
+  "finance_arcvault": {
+    "http": 200,
+    "route": "FINANCE",
+    "company": "ARCVAULT",
+    "current": {
+      "revenue_usd": 488000,
+      "expenses_usd": 414400,
+      "profit_usd": 73600,
+      "profit_margin_pct": 15.08
+    },
+    "explanation_present": true
+  },
+  "finance_northwind_isolation": {
+    "http": 200,
+    "company": "NORTHWIND",
+    "current": {
+      "revenue_usd": 155000,
+      "expenses_usd": 106500,
+      "profit_usd": 48500,
+      "profit_margin_pct": 31.29
+    }
+  },
+  "finops_employee": {
+    "http": 200,
+    "route": "FINOPS",
+    "budget": {
+      "budget_usd": 50,
+      "spend_usd": 58.5,
+      "utilization_pct": 117,
+      "remaining_usd": -8.5,
+      "status": "OVER_BUDGET"
+    }
+  },
+  "customer_finops_denied": [
+    403,
+    {
+      "error": "forbidden",
+      "reason": "Role CUSTOMER is not authorized for AI_FINOPS"
+    }
+  ],
+  "employee_finance_denied": 403,
+  "low_confidence": {
+    "http": 200,
+    "route": "HUMAN_REVIEW",
+    "reasons": [
+      "Low confidence 0.5",
+      "Ambiguous request"
+    ],
+    "review": "PENDING"
+  },
+  "malformed_router_output": {
+    "http": 200,
+    "route": "HUMAN_REVIEW",
+    "reasons": [
+      "Domain classification unavailable: invalid JSON"
+    ]
+  },
+  "knowledge_route": {
+    "http": 200,
+    "route": "KNOWLEDGE",
+    "status": "UNAVAILABLE"
+  },
+  "support_via_router": {
+    "http": 200,
+    "route": "SUPPORT",
+    "company": "ARCVAULT",
+    "processing_status": "COMPLETED",
+    "category": "Bug Report",
+    "destination": "ENGINEERING"
+  }
+}

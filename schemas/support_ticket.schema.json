@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arcvault.example/schemas/support_ticket.schema.json",
+  "title": "ArcVault customer support record (final output)",
+  "description": "Persisted and returned for every processed request. Provenance is kept separate: `classification`/`enrichment` = model-extracted; `computed_metrics`/`routing`/`escalation` = deterministic code; `knowledge_references` = retrieved documents. When classification fails after bounded retry, classification fields are null (never fabricated) and the record goes to HUMAN_REVIEW.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "company_id",
+    "source",
+    "received_at",
+    "original_message",
+    "classification",
+    "enrichment",
+    "computed_metrics",
+    "routing",
+    "escalation",
+    "knowledge_references",
+    "summary",
+    "processing_metadata",
+    "processing_status"
+  ],
+  "$defs": {
+    "category": { "enum": ["Bug Report", "Feature Request", "Billing Issue", "Technical Question", "Incident/Outage", null] },
+    "queue": { "enum": ["ENGINEERING", "PRODUCT", "BILLING", "TECHNICAL_SUPPORT", "ENGINEERING_SRE", "HUMAN_REVIEW", null] },
+    "rule_id": { "type": "string", "pattern": "^ESC-00[1-6]$" }
+  },
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "request_id": { "type": "string", "pattern": "^[A-Z]+-[A-Za-z0-9-]+$" },
+    "company_id": { "type": "string", "minLength": 1 },
+    "source": { "enum": ["Email", "Web Form", "Support Portal"] },
+    "received_at": { "type": "string", "format": "date-time" },
+    "original_message": { "type": "string" },
+
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "priority", "confidence_score", "ambiguity_detected", "additional_actionable_categories", "classification_reason", "provenance"],
+      "properties": {
+        "category": { "$ref": "#/$defs/category" },
+        "priority": { "enum": ["Low", "Medium", "High", null] },
+        "confidence_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "ambiguity_detected": { "type": ["boolean", "null"] },
+        "additional_actionable_categories": { "type": "array", "items": { "$ref": "#/$defs/category" } },
+        "classification_reason": { "type": ["string", "null"] },
+        "provenance": { "const": "LLM" }
+      }
+    },
+
+    "enrichment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["core_issue", "entities", "urgency_signal", "urgency_indicators", "service_disruption_reported", "security_concern_detected", "provenance"],
+      "properties": {
+        "core_issue": { "type": ["string", "null"] },
+        "entities": {
+          "type": "object",
+          "description": "Model-extracted entities (see support_triage_llm_output.schema.json) plus deterministic `currency_code`.",
+          "required": ["currency_code"],
+          "properties": {
+            "currency_code": { "enum": ["USD", null], "description": "Deterministic: '$' -> USD (synthetic dataset assumption)." }
+          }
+        },
+        "urgency_signal": { "type": ["string", "null"] },
+        "urgency_indicators": { "type": "array", "items": { "type": "string" } },
+        "service_disruption_reported": { "type": ["boolean", "null"], "description": "Customer-reported; NOT an independently confirmed outage." },
+        "security_concern_detected": { "type": ["boolean", "null"] },
+        "provenance": { "const": "LLM" }
+      }
+    },
+
+    "computed_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["billing_discrepancy_usd", "billing_discrepancy_cents", "provenance"],
+      "properties": {
+        "billing_discrepancy_usd": { "type": ["number", "null"], "description": "|billed - contract|, computed in integer cents." },
+        "billing_discrepancy_cents": { "type": ["integer", "null"] },
+        "provenance": { "const": "DETERMINISTIC" }
+      }
+    },
+
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recommended_queue", "destination_queue", "policy_version", "routing_reason"],
+      "properties": {
+        "recommended_queue": { "$ref": "#/$defs/queue", "description": "Team that owns the issue (null only if classification failed)." },
+        "destination_queue": { "$ref": "#/$defs/queue", "description": "Where the record was actually sent. HUMAN_REVIEW whenever escalation.required is true." },
+        "policy_version": { "type": "string" },
+        "routing_reason": { "type": "string" }
+      }
+    },
+
+    "escalation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "rule_ids", "reasons", "review_status"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "rule_ids": { "type": "array", "items": { "$ref": "#/$defs/rule_id" }, "uniqueItems": true },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "review_status": { "enum": ["PENDING", "APPROVED", "REJECTED", "REASSIGNED", "RESOLVED", "NOT_REQUIRED"] }
+      }
+    },
+
+    "knowledge_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["document_id", "document_title", "document_version", "section"],
+        "properties": {
+          "document_id": { "type": "string" },
+          "document_title": { "type": "string" },
+          "document_version": { "type": "string" },
+          "section": { "type": ["string", "null"] }
+        }
+      }
+    },
+
+    "summary": { "type": ["string", "null"] },
+
+    "processing_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model_requested", "model_returned", "prompt_version", "execution_id", "attempts", "input_tokens", "output_tokens", "cost_usd", "latency_ms", "processed_at", "correlation_id"],
+      "properties": {
+        "model_requested": { "type": ["string", "null"] },
+        "model_returned": { "type": ["string", "null"] },
+        "prompt_version": { "type": "string" },
+        "execution_id": { "type": ["string", "null"] },
+        "attempts": { "type": "integer", "minimum": 0 },
+        "input_tokens": { "type": ["integer", "null"] },
+        "output_tokens": { "type": ["integer", "null"] },
+        "cost_usd": { "type": ["number", "null"], "description": "Provider-reported when available; null means unknown, never zero-by-default." },
+        "latency_ms": { "type": ["integer", "null"] },
+        "processed_at": { "type": "string", "format": "date-time" },
+        "correlation_id": { "type": "string" }
+      }
+    },
+
+    "processing_status": {
+      "enum": ["COMPLETED", "ESCALATED", "CLASSIFICATION_FAILED"]
+    }
+  },
+
+  "allOf": [
+    {
+      "if": { "properties": { "escalation": { "properties": { "required": { "const": true } } } } },
+      "then": {
+        "properties": {
+          "routing": { "properties": { "destination_queue": { "const": "HUMAN_REVIEW" } } },
+          "escalation": { "properties": { "rule_ids": { "minItems": 1 }, "review_status": { "not": { "const": "NOT_REQUIRED" } } } }
+        }
+      },
+      "else": {
+        "properties": {
+          "routing": { "properties": { "destination_queue": { "not": { "const": "HUMAN_REVIEW" } } } },
+          "escalation": { "properties": { "rule_ids": { "maxItems": 0 }, "review_status": { "const": "NOT_REQUIRED" } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "processing_status": { "const": "CLASSIFICATION_FAILED" } } },
+      "then": {
+        "properties": {
+          "classification": { "properties": { "category": { "const": null }, "confidence_score": { "const": null } } },
+          "escalation": { "properties": { "required": { "const": true }, "rule_ids": { "contains": { "const": "ESC-005" } } } }
+        }
+      },
+      "else": {
+        "properties": {
+          "classification": { "properties": { "category": { "type": "string" }, "confidence_score": { "type": "number" } } }
+        }
+      }
+    }
+  ]
+}

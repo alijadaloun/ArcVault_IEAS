@@ -1,0 +1,52 @@
+{
+  "customer_sso": {
+    "http": 200,
+    "route": "KNOWLEDGE",
+    "status": "ANSWERED",
+    "answer": "SSO is available on the Business and Enterprise plans. To set up Okta, create a SAML app in Okta, paste the ArcVault ACS URL and Entity ID, upload the Okta metadata XML in ArcVault under Settings > Security > SSO, then test with one user before enforcing SSO for everyone.",
+    "citations": [
+      "KB-AUTH",
+      "KB-PRODUCT"
+    ],
+    "sources": [
+      "KB-AUTH",
+      "KB-PRODUCT"
+    ]
+  },
+  "customer_internal_blocked": {
+    "http": 200,
+    "route": "KNOWLEDGE",
+    "status": "INSUFFICIENT_EVIDENCE",
+    "answer": null,
+    "citations": [],
+    "sources": [],
+    "seconds": 25.1
+  },
+  "employee_internal": {
+    "http": 200,
+    "route": "KNOWLEDGE",
+    "status": "ANSWERED",
+    "answer": "Any report of a service outage affecting multiple customers is escalated to the on-call SRE within 15 minutes. The incident commander posts a status page update within 30 minutes and every hour after that.",
+    "citations": [
+      "KB-ESCALATION"
+    ],
+    "sources": [
+      "KB-ESCALATION"
+    ],
+    "seconds": 60.0
+  },
+  "unanswerable": {
+    "http": 200,
+    "route": "KNOWLEDGE",
+    "status": "INSUFFICIENT_EVIDENCE",
+    "answer": null,
+    "citations": [],
+    "sources": [
+      "KB-SUPPORT",
+      "KB-BILLING",
+      "KB-ESCALATION",
+      "KB-AUTH"
+    ],
+    "seconds": 38.0
+  }
+}

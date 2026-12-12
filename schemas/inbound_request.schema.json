@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arcvault.example/schemas/inbound_request.schema.json",
+  "title": "ArcVault inbound support request (webhook body)",
+  "description": "Body accepted by POST /webhook/arcvault/triage. company_id, actor identity and request_id are NOT accepted from the caller: company_id is derived from the authenticated credential, request_id is assigned server-side.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "message"],
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": ["Email", "Web Form", "Support Portal"]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000,
+      "pattern": "\\S",
+      "description": "Raw customer text. Treated as untrusted data."
+    },
+    "source_event_id": {
+      "type": ["string", "null"],
+      "maxLength": 128,
+      "description": "Upstream message id (e.g. email Message-ID, form submission id). Used for idempotency when present."
+    },
+    "received_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "When the upstream channel received the message (UTC). Defaults to ingestion time."
+    },
+    "customer_reference": {
+      "type": ["string", "null"],
+      "maxLength": 200,
+      "description": "Optional sender reference supplied by the channel (unverified)."
+    }
+  }
+}

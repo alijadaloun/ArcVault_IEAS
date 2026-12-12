@@ -1,0 +1,68 @@
+{
+  "run_at": "2026-12-12T08:26:35+00:00",
+  "model": "meta/muse-ember-1.1:free",
+  "sets": {
+    "original": {
+      "cases": 5,
+      "http_200": 5,
+      "schema_valid": 5,
+      "all_checks_passed": 5,
+      "per_check": {
+        "category": "5/5",
+        "destination_queue": "5/5",
+        "discrepancy": "1/1",
+        "entity:account_identifier": "1/1",
+        "entity:account_url": "1/1",
+        "entity:affected_users_count": "1/1",
+        "entity:affected_users_description": "1/1",
+        "entity:billed_amount": "1/1",
+        "entity:contract_amount": "1/1",
+        "entity:currency_code": "1/1",
+        "entity:error_codes": "1/1",
+        "entity:identity_provider": "1/1",
+        "entity:invoice_number": "1/1",
+        "entity:product_features": "3/3",
+        "entity:reported_incident_time": "1/1",
+        "entity:reported_timezone": "1/1",
+        "escalation": "5/5",
+        "priority": "5/5",
+        "recommended_queue": "5/5"
+      },
+      "avg_client_latency_ms": 6071
+    },
+    "additional": {
+      "cases": 11,
+      "http_200": 10,
+      "schema_valid": 10,
+      "all_checks_passed": 7,
+      "per_check": {
+        "category": "3/3",
+        "destination_queue": "5/5",
+        "discrepancy": "3/3",
+        "escalation": "6/6",
+        "priority": "1/1",
+        "recommended_queue": "1/1",
+        "rules_any": "1/1",
+        "rules_exclude": "1/1",
+        "rules_include": "4/4"
+      },
+      "avg_client_latency_ms": 7151
+    }
+  },
+  "reliability": {
+    "duplicate_resubmission": {
+      "http_status": 200,
+      "duplicate_flag": true
+    },
+    "invalid_input_http_status": 400,
+    "missing_token_http_status": 403,
+    "requests_in_both_standard_and_review_queue": 0,
+    "duplicate_dispatch_rows": 0
+  },
+  "llm_calls_logged": {
+    "total": 49,
+    "success": 49,
+    "total_tokens": 5431267,
+    "cost_usd": 78.45
+  }
+}

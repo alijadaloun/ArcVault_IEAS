@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arcvault.example/schemas/support_triage_llm_output.schema.json",
+  "title": "Customer support triage — LLM output contract",
+  "description": "What the triage model must return. Designed for strict structured-output mode: every property is required, nullable fields use type unions, no additionalProperties. The model extracts and classifies only; it does NOT compute discrepancies, choose queues or decide escalation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "category",
+    "priority",
+    "confidence_score",
+    "ambiguity_detected",
+    "additional_actionable_categories",
+    "service_disruption_reported",
+    "security_concern_detected",
+    "classification_reason",
+    "core_issue",
+    "entities",
+    "urgency_signal",
+    "urgency_indicators",
+    "summary"
+  ],
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": ["Bug Report", "Feature Request", "Billing Issue", "Technical Question", "Incident/Outage"]
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["Low", "Medium", "High"]
+    },
+    "confidence_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Self-reported heuristic, not a calibrated probability."
+    },
+    "ambiguity_detected": {
+      "type": "boolean",
+      "description": "True when the message lacks enough information to act on, or could reasonably belong to several categories."
+    },
+    "additional_actionable_categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["Bug Report", "Feature Request", "Billing Issue", "Technical Question", "Incident/Outage"]
+      },
+      "description": "Other categories that ALSO require separate action in the same message (excluding `category`). Empty when the message has a single intent."
+    },
+    "service_disruption_reported": {
+      "type": "boolean",
+      "description": "Customer reports the service (or a core part of it) being unavailable/unusable, especially for multiple users. Customer-reported, not confirmed."
+    },
+    "security_concern_detected": {
+      "type": "boolean",
+      "description": "Credible indication of security exposure, unauthorized access, data leakage or data loss."
+    },
+    "classification_reason": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "core_issue": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "One sentence."
+    },
+    "entities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_identifier",
+        "account_url",
+        "invoice_number",
+        "error_codes",
+        "product_features",
+        "identity_provider",
+        "billed_amount",
+        "contract_amount",
+        "currency_symbol",
+        "affected_users_count",
+        "affected_users_description",
+        "reported_incident_time",
+        "reported_timezone",
+        "reported_time_reference",
+        "business_impact"
+      ],
+      "properties": {
+        "account_identifier": { "type": ["string", "null"] },
+        "account_url": { "type": ["string", "null"] },
+        "invoice_number": { "type": ["string", "null"], "description": "Digits/identifier only, without '#'." },
+        "error_codes": { "type": "array", "items": { "type": "string" } },
+        "product_features": { "type": "array", "items": { "type": "string" } },
+        "identity_provider": { "type": ["string", "null"] },
+        "billed_amount": { "type": ["number", "null"], "description": "Amount actually charged, as stated. No arithmetic." },
+        "contract_amount": { "type": ["number", "null"], "description": "Amount the customer says they should be charged, as stated." },
+        "currency_symbol": { "type": ["string", "null"] },
+        "affected_users_count": { "type": ["integer", "null"], "description": "Only if an explicit number is stated." },
+        "affected_users_description": { "type": ["string", "null"], "description": "Verbatim phrase such as 'Multiple users'." },
+        "reported_incident_time": { "type": ["string", "null"], "description": "As written, e.g. '2pm'. Never normalized to an invented date." },
+        "reported_timezone": { "type": ["string", "null"] },
+        "reported_time_reference": { "type": ["string", "null"], "description": "Relative time phrase as written, e.g. 'after your update last Tuesday'." },
+        "business_impact": { "type": ["string", "null"] }
+      }
+    },
+    "urgency_signal": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Short phrase explaining the urgency level, grounded in the message."
+    },
+    "urgency_indicators": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Verbatim or near-verbatim cues from the message."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 800,
+      "description": "Two to three factual sentences for the receiving team."
+    }
+  }
+}

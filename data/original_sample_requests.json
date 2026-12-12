@@ -1,0 +1,77 @@
+{
+  "fixture": "original_sample_requests",
+  "fixture_version": "1.0",
+  "immutable": true,
+  "provenance": "Copied verbatim from Section 2.1 of the assessment document (synthetic scenario). Messages must not be edited.",
+  "label_note": "`expected` values are provisional human labels used for evaluation. They are NOT model outputs.",
+  "currency_assumption": "A bare '$' is interpreted as USD for this synthetic dataset.",
+  "requests": [
+    {
+      "request_id": "REQ-001",
+      "source": "Email",
+      "message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.",
+      "expected": {
+        "category": "Bug Report",
+        "priority": "Medium",
+        "recommended_queue": "ENGINEERING",
+        "destination_queue": "ENGINEERING",
+        "escalation_required": false,
+        "key_entities": { "error_codes": ["403"], "account_url": "arcvault.io/user/jsmith", "account_identifier": "jsmith" }
+      }
+    },
+    {
+      "request_id": "REQ-002",
+      "source": "Web Form",
+      "message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
+      "expected": {
+        "category": "Feature Request",
+        "priority": "Low",
+        "recommended_queue": "PRODUCT",
+        "destination_queue": "PRODUCT",
+        "escalation_required": false,
+        "key_entities": { "product_features": ["bulk export", "audit logs"] }
+      }
+    },
+    {
+      "request_id": "REQ-003",
+      "source": "Support Portal",
+      "message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?",
+      "expected": {
+        "category": "Billing Issue",
+        "priority": "Medium",
+        "recommended_queue": "BILLING",
+        "destination_queue": "BILLING",
+        "escalation_required": false,
+        "key_entities": { "invoice_number": "8821", "billed_amount": 1240, "contract_amount": 980, "currency_code": "USD" },
+        "computed_metrics": { "billing_discrepancy_usd": 260 }
+      }
+    },
+    {
+      "request_id": "REQ-004",
+      "source": "Email",
+      "message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
+      "expected": {
+        "category": "Technical Question",
+        "priority": "Low",
+        "recommended_queue": "TECHNICAL_SUPPORT",
+        "destination_queue": "TECHNICAL_SUPPORT",
+        "escalation_required": false,
+        "key_entities": { "identity_provider": "Okta", "product_features": ["SSO"] }
+      }
+    },
+    {
+      "request_id": "REQ-005",
+      "source": "Web Form",
+      "message": "Your dashboard stopped loading for us around 2pm EST. Checked our end — it's definitely on yours. Multiple users affected.",
+      "expected": {
+        "category": "Incident/Outage",
+        "priority": "High",
+        "recommended_queue": "ENGINEERING_SRE",
+        "destination_queue": "HUMAN_REVIEW",
+        "escalation_required": true,
+        "escalation_rule_ids": ["ESC-002"],
+        "key_entities": { "product_features": ["dashboard"], "reported_incident_time": "2pm", "reported_timezone": "EST", "affected_users_count": null, "affected_users_description": "Multiple users" }
+      }
+    }
+  ]
+}

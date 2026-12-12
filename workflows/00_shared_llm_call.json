@@ -1,0 +1,348 @@
+{
+  "id": "ArcVaultLLMCall1",
+  "name": "Shared — LLM Call",
+  "nodes": [
+    {
+      "id": "ab00fa68-f752-5a5a-bffa-35f90d1cf869",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -300
+      ],
+      "parameters": {
+        "content": "## Shared — LLM Call\nEvery LLM request in ArcVault goes through here: one OpenRouter call (free model, retry ×2) and **one usage row in `llm_calls`** per call, success or failure.\n`mock_content` skips the API (development/tests only).",
+        "width": 520,
+        "height": 180,
+        "color": 4
+      }
+    },
+    {
+      "id": "01d4dd8d-c9da-5ac6-8d3d-d838f3d4b523",
+      "name": "When Called by Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "llm_body",
+              "type": "any"
+            },
+            {
+              "name": "company_id",
+              "type": "any"
+            },
+            {
+              "name": "request_id",
+              "type": "any"
+            },
+            {
+              "name": "workflow_name",
+              "type": "any"
+            },
+            {
+              "name": "stage",
+              "type": "any"
+            },
+            {
+              "name": "prompt_version",
+              "type": "any"
+            },
+            {
+              "name": "started_at_ms",
+              "type": "any"
+            },
+            {
+              "name": "mock_content",
+              "type": "any"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e581c9ec-b8b2-5854-9a0a-89f4024a832d",
+      "name": "Use Mock?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9d9b030b-e1d0-5029-82d7-bbf2150f1f19",
+              "leftValue": "={{ typeof $json.mock_content === 'string' && $json.mock_content.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "39bff2ba-e01b-5454-8766-43e1af227896",
+      "name": "Call OpenRouter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_body) }}",
+        "options": {
+          "timeout": 90000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ArcVaultORouter1",
+          "name": "OpenRouter API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 4000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a839c48e-27ec-533f-80d6-6546960c23ca",
+      "name": "Interpret Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One place that understands OpenRouter responses and builds the usage log row.\nconst inp = $('When Called by Workflow').first().json;\nconst mocked = typeof inp.mock_content === 'string' && inp.mock_content.length > 0;\nlet ok = false, content = null, error = null, body = null, code = null;\nif (mocked) { ok = true; content = inp.mock_content; }\nelse {\n  const res = $('Call OpenRouter').first().json || {};\n  code = res.statusCode || null;\n  body = res.body;\n  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }\n  if (res.error || !body || !Array.isArray(body.choices)) {\n    error = 'HTTP ' + (code || 'n/a') + ': ' + String((res.error && (res.error.message || res.error)) || (body && body.error && body.error.message) || 'no response').slice(0, 150);\n  } else {\n    content = body.choices[0] && body.choices[0].message ? body.choices[0].message.content : null;\n    ok = !!content; if (!ok) error = 'empty content';\n  }\n}\nconst usage = (body && body.usage) || {};\nconst cost = typeof usage.cost === 'number' ? usage.cost : null;\nconst latency = inp.started_at_ms ? Date.now() - Number(inp.started_at_ms) : null;\nconst status = ok ? 'SUCCESS' : /429/.test(error || '') ? 'RATE_LIMITED' : /timeout|ETIMEDOUT/i.test(error || '') ? 'TIMEOUT' : 'PROVIDER_ERROR';\nconst modelReturned = mocked ? 'mock' : (body && body.model) || null;\nreturn [{ json: {\n  ok, content, error, model_returned: modelReturned,\n  input_tokens: usage.prompt_tokens ?? null, output_tokens: usage.completion_tokens ?? null, cost_usd: cost, latency_ms: latency,\n  log_row: {\n    request_id: inp.request_id || null, company_id: inp.company_id, workflow_name: inp.workflow_name + (mocked ? ' (mock)' : ''),\n    execution_id: String($execution.id), stage: inp.stage, generation_id: (body && body.id) || null,\n    model_requested: (inp.llm_body && inp.llm_body.model) || 'unknown', model_returned: modelReturned,\n    prompt_version: inp.prompt_version || 'n/a', input_tokens: usage.prompt_tokens ?? null, output_tokens: usage.completion_tokens ?? null,\n    total_tokens: usage.total_tokens ?? null, cost_usd: cost, cost_source: cost !== null ? 'PROVIDER_REPORTED' : 'UNAVAILABLE',\n    cost_type: cost !== null ? 'ACTUAL' : 'UNKNOWN', latency_ms: latency, status,\n    error_class: ok ? null : (code ? 'HTTP_' + code : 'NETWORK'), data_origin: mocked ? 'SYNTHETIC' : 'LIVE',\n  },\n} }];\n"
+      }
+    },
+    {
+      "id": "94b52683-a168-599d-b242-a6c0ad809dd6",
+      "name": "Log LLM Call",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "llm_calls"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "request_id",
+              "value": "={{ $('Interpret Response').first().json.log_row.request_id }}"
+            },
+            {
+              "column": "company_id",
+              "value": "={{ $('Interpret Response').first().json.log_row.company_id }}"
+            },
+            {
+              "column": "workflow_name",
+              "value": "={{ $('Interpret Response').first().json.log_row.workflow_name }}"
+            },
+            {
+              "column": "execution_id",
+              "value": "={{ $('Interpret Response').first().json.log_row.execution_id }}"
+            },
+            {
+              "column": "stage",
+              "value": "={{ $('Interpret Response').first().json.log_row.stage }}"
+            },
+            {
+              "column": "generation_id",
+              "value": "={{ $('Interpret Response').first().json.log_row.generation_id }}"
+            },
+            {
+              "column": "model_requested",
+              "value": "={{ $('Interpret Response').first().json.log_row.model_requested }}"
+            },
+            {
+              "column": "model_returned",
+              "value": "={{ $('Interpret Response').first().json.log_row.model_returned }}"
+            },
+            {
+              "column": "prompt_version",
+              "value": "={{ $('Interpret Response').first().json.log_row.prompt_version }}"
+            },
+            {
+              "column": "input_tokens",
+              "value": "={{ $('Interpret Response').first().json.log_row.input_tokens }}"
+            },
+            {
+              "column": "output_tokens",
+              "value": "={{ $('Interpret Response').first().json.log_row.output_tokens }}"
+            },
+            {
+              "column": "total_tokens",
+              "value": "={{ $('Interpret Response').first().json.log_row.total_tokens }}"
+            },
+            {
+              "column": "cost_usd",
+              "value": "={{ $('Interpret Response').first().json.log_row.cost_usd }}"
+            },
+            {
+              "column": "cost_source",
+              "value": "={{ $('Interpret Response').first().json.log_row.cost_source }}"
+            },
+            {
+              "column": "cost_type",
+              "value": "={{ $('Interpret Response').first().json.log_row.cost_type }}"
+            },
+            {
+              "column": "latency_ms",
+              "value": "={{ $('Interpret Response').first().json.log_row.latency_ms }}"
+            },
+            {
+              "column": "status",
+              "value": "={{ $('Interpret Response').first().json.log_row.status }}"
+            },
+            {
+              "column": "error_class",
+              "value": "={{ $('Interpret Response').first().json.log_row.error_class }}"
+            },
+            {
+              "column": "data_origin",
+              "value": "={{ $('Interpret Response').first().json.log_row.data_origin }}"
+            }
+          ]
+        },
+        "options": {
+          "skipOnConflict": true
+        }
+      },
+      "credentials": {
+        "mySql": {
+          "id": "ArcVaultMySQL001",
+          "name": "ArcVault MySQL (app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "27d86999-cc87-57d0-a9d0-55fe3e1de04f",
+      "name": "Return Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = Object.assign({}, $('Interpret Response').first().json);\ndelete r.log_row;\nreturn [{ json: r }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "When Called by Workflow": {
+      "main": [
+        [
+          {
+            "node": "Use Mock?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Mock?": {
+      "main": [
+        [
+          {
+            "node": "Interpret Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call OpenRouter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "Interpret Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpret Response": {
+      "main": [
+        [
+          {
+            "node": "Log LLM Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log LLM Call": {
+      "main": [
+        [
+          {
+            "node": "Return Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

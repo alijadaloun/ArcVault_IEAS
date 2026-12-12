@@ -1,0 +1,50 @@
+{
+  "concurrent_duplicates": {
+    "http": [
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "tickets": 1,
+    "dispatches": 1,
+    "reviews": 0
+  },
+  "recovery_saved_not_routed": {
+    "http": 200,
+    "returned_stored_record": true,
+    "review_rows": 1,
+    "new_llm_calls": 0,
+    "second_resubmit_is_duplicate": true
+  },
+  "review_decision": {
+    "review_row": {
+      "review_id": 13,
+      "origin_workflow": "WF-01",
+      "severity": "MEDIUM",
+      "assigned_team": "BILLING"
+    },
+    "valid_decision": [
+      200,
+      {
+        "recorded": true,
+        "review_id": 13,
+        "decision": "APPROVED",
+        "reviewer_id": "TOKEN_REVIEWER"
+      }
+    ],
+    "second_decision_same_item": 409,
+    "wrong_token": 401,
+    "non_reviewer_token": 401,
+    "bad_body": 400,
+    "stored": {
+      "review_status": "APPROVED",
+      "final_decision": "APPROVED",
+      "reviewer_id": "TOKEN_REVIEWER",
+      "reviewer_notes": "Refund approved, credit $1,000.",
+      "decided": 1
+    }
+  },
+  "llm_calls_mock_rows_logged": 12
+}

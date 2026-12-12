@@ -1,0 +1,6 @@
+# Pinned to the versions installed and tested in .venv (Python 3.14.7)
+requests==2.34.2
+python-dotenv==1.2.4
+PyMySQL==1.2.4
+jsonschema==4.26.0
+pytest==9.2.0

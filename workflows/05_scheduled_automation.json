@@ -1,0 +1,371 @@
+{
+  "id": "ArcVaultWF05Schd",
+  "name": "WF-05 — Scheduled Automation",
+  "nodes": [
+    {
+      "id": "ab00fa68-f752-5a5a-bffa-35f90d1cf869",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320
+      ],
+      "parameters": {
+        "content": "## WF-05 Scheduled Automation\nKnown, structured events: **no LLM routing**. Calls WF-02 / WF-03 directly for each company.\nSchedules are **disabled** (enable after approval). Use **Manual Run** for demos. Stored reports are unique per company + type + period.",
+        "width": 600,
+        "height": 180,
+        "color": 4
+      }
+    },
+    {
+      "id": "46b1fa87-59f9-5c7c-9e39-2dd3fd720520",
+      "name": "Daily AI Usage Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "87f91a3b-e29f-53a2-b76f-140b8953e979",
+      "name": "Monthly Finance Report",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "72cad5a9-8e87-5159-8684-f631eee512f9",
+      "name": "Manual Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        360
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "265c4e1e-82cd-587b-ba30-519f075415fe",
+      "name": "Plan Report Runs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Decide what to run from the trigger that fired. Known events => no LLM classification.\nconst now = new Date();\nconst ym = d => d.toISOString().slice(0, 7);\nconst prev = ym(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)));\nconst COMPANIES = ['ARCVAULT', 'NORTHWIND'];\nlet mode = 'MANUAL';\nif ($('Daily AI Usage Check').isExecuted) mode = 'DAILY';\nif ($('Monthly Finance Report').isExecuted) mode = 'MONTHLY';\n// DAILY: month-to-date monitoring (alerts only; WF-06 dedupes one alert per company+period).\n// MONTHLY: close the previous month and store one report per period (UNIQUE company+type+period).\n// MANUAL (demo): current month, stored once.\nconst period = mode === 'MONTHLY' ? prev : ym(now);\nreturn COMPANIES.map(c => ({ json: { company_id: c, period, mode, save_report: mode !== 'DAILY' } }));\n"
+      }
+    },
+    {
+      "id": "b08ac7e5-e72e-51d8-af5a-8f889ebf1e8d",
+      "name": "Run AI FinOps",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        180
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ArcVaultWF02FinO"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company_id": "={{ $json.company_id }}",
+            "period": "={{ $json.period }}",
+            "save_report": "={{ $json.save_report }}",
+            "explain": false,
+            "question": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "company_id",
+              "displayName": "company_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "save_report",
+              "displayName": "save_report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "explain",
+              "displayName": "explain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "760f90bf-fbb5-5a77-bb8c-7479ba03fde7",
+      "name": "Finance Report Due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "34bffdd3-ef59-5b8a-9aa3-cf3c1d4680bc",
+              "leftValue": "={{ $('Plan Report Runs').item.json.mode !== 'DAILY' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e7ff0fce-534a-57f7-9ede-46d432fd96de",
+      "name": "Run Financial Report",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        100
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ArcVaultWF03Fina"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company_id": "={{ $('Plan Report Runs').item.json.company_id }}",
+            "period": "={{ $('Plan Report Runs').item.json.period }}",
+            "save_report": true,
+            "explain": false,
+            "question": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "company_id",
+              "displayName": "company_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "save_report",
+              "displayName": "save_report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "explain",
+              "displayName": "explain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "any",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily AI Usage Check": {
+      "main": [
+        [
+          {
+            "node": "Plan Report Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monthly Finance Report": {
+      "main": [
+        [
+          {
+            "node": "Plan Report Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Run": {
+      "main": [
+        [
+          {
+            "node": "Plan Report Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Report Runs": {
+      "main": [
+        [
+          {
+            "node": "Run AI FinOps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run AI FinOps": {
+      "main": [
+        [
+          {
+            "node": "Finance Report Due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance Report Due?": {
+      "main": [
+        [
+          {
+            "node": "Run Financial Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

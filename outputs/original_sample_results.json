@@ -1,0 +1,405 @@
+[
+  {
+    "source": "Email",
+    "routing": {
+      "policy_version": "1.0",
+      "routing_reason": "Category Bug Report maps to ENGINEERING under policy 1.0.",
+      "destination_queue": "ENGINEERING",
+      "recommended_queue": "ENGINEERING"
+    },
+    "summary": "Customer jsmith at arcvault.io/user/jsmith tried logging in this morning and keeps getting a 403 error. The issue started after your update last Tuesday. Customer is reporting the login failure for investigation.",
+    "company_id": "ARCVAULT",
+    "enrichment": {
+      "entities": {
+        "account_url": "arcvault.io/user/jsmith",
+        "error_codes": [
+          "403"
+        ],
+        "billed_amount": null,
+        "currency_code": null,
+        "invoice_number": null,
+        "business_impact": null,
+        "contract_amount": null,
+        "currency_symbol": null,
+        "product_features": [
+          "login"
+        ],
+        "identity_provider": null,
+        "reported_timezone": null,
+        "account_identifier": "jsmith",
+        "affected_users_count": null,
+        "reported_incident_time": null,
+        "reported_time_reference": "after your update last Tuesday",
+        "affected_users_description": null
+      },
+      "core_issue": "Customer receives a 403 error when trying to log in.",
+      "provenance": "LLM",
+      "urgency_signal": "Existing login functionality impaired with repeated 403 error",
+      "urgency_indicators": [
+        "keep getting a 403 error"
+      ],
+      "security_concern_detected": false,
+      "service_disruption_reported": false
+    },
+    "escalation": {
+      "reasons": [],
+      "required": false,
+      "rule_ids": [],
+      "review_status": "NOT_REQUIRED"
+    },
+    "request_id": "REQ-E88045C83538",
+    "received_at": "2026-12-12T08:23:53.695Z",
+    "classification": {
+      "category": "Bug Report",
+      "priority": "Medium",
+      "provenance": "LLM",
+      "confidence_score": 0.95,
+      "ambiguity_detected": false,
+      "classification_reason": "Single user reports a 403 error when logging in, with no indication of a broad outage.",
+      "additional_actionable_categories": []
+    },
+    "schema_version": "1.0",
+    "computed_metrics": {
+      "provenance": "DETERMINISTIC",
+      "billing_discrepancy_usd": null,
+      "billing_discrepancy_cents": null
+    },
+    "original_message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.",
+    "processing_status": "COMPLETED",
+    "processing_metadata": {
+      "attempts": 1,
+      "cost_usd": 0,
+      "latency_ms": 5484,
+      "execution_id": "79",
+      "input_tokens": 1125,
+      "processed_at": "2026-12-12T08:23:59.430Z",
+      "output_tokens": 892,
+      "correlation_id": "f729b770-2235-4547-9ee5-048d4c40d6ef",
+      "model_returned": "meta/muse-ember-1.1:free",
+      "prompt_version": "1.0",
+      "model_requested": "meta/muse-ember-1.1:free"
+    },
+    "knowledge_references": []
+  },
+  {
+    "source": "Web Form",
+    "routing": {
+      "policy_version": "1.0",
+      "routing_reason": "Category Feature Request maps to PRODUCT under policy 1.0.",
+      "destination_queue": "PRODUCT",
+      "recommended_queue": "PRODUCT"
+    },
+    "summary": "Customer requests a bulk export feature for audit logs. They describe their organization as compliance-heavy and state this would save hours every month.",
+    "company_id": "ARCVAULT",
+    "enrichment": {
+      "entities": {
+        "account_url": null,
+        "error_codes": [],
+        "billed_amount": null,
+        "currency_code": null,
+        "invoice_number": null,
+        "business_impact": "would save us hours every month",
+        "contract_amount": null,
+        "currency_symbol": null,
+        "product_features": [
+          "audit logs",
+          "bulk export"
+        ],
+        "identity_provider": null,
+        "reported_timezone": null,
+        "account_identifier": null,
+        "affected_users_count": null,
+        "reported_incident_time": null,
+        "reported_time_reference": null,
+        "affected_users_description": null
+      },
+      "core_issue": "Customer requests a bulk export feature for audit logs.",
+      "provenance": "LLM",
+      "urgency_signal": "No current impairment; request for a new feature",
+      "urgency_indicators": [],
+      "security_concern_detected": false,
+      "service_disruption_reported": false
+    },
+    "escalation": {
+      "reasons": [],
+      "required": false,
+      "rule_ids": [],
+      "review_status": "NOT_REQUIRED"
+    },
+    "request_id": "REQ-39E443C3482E",
+    "received_at": "2026-12-12T08:24:04.766Z",
+    "classification": {
+      "category": "Feature Request",
+      "priority": "Low",
+      "provenance": "LLM",
+      "confidence_score": 0.95,
+      "ambiguity_detected": false,
+      "classification_reason": "Customer asks ArcVault to add a new bulk export capability for audit logs, with no reported malfunction or impairment.",
+      "additional_actionable_categories": []
+    },
+    "schema_version": "1.0",
+    "computed_metrics": {
+      "provenance": "DETERMINISTIC",
+      "billing_discrepancy_usd": null,
+      "billing_discrepancy_cents": null
+    },
+    "original_message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
+    "processing_status": "COMPLETED",
+    "processing_metadata": {
+      "attempts": 1,
+      "cost_usd": 0,
+      "latency_ms": 3630,
+      "execution_id": "81",
+      "input_tokens": 1902,
+      "processed_at": "2026-12-12T08:24:08.529Z",
+      "output_tokens": 532,
+      "correlation_id": "210d2e17-0730-417d-959a-4591a821a0bc",
+      "model_returned": "meta/muse-ember-1.1:free",
+      "prompt_version": "1.0",
+      "model_requested": "meta/muse-ember-1.1:free"
+    },
+    "knowledge_references": []
+  },
+  {
+    "source": "Support Portal",
+    "routing": {
+      "policy_version": "1.0",
+      "routing_reason": "Category Billing Issue maps to BILLING under policy 1.0.",
+      "destination_queue": "BILLING",
+      "recommended_queue": "BILLING"
+    },
+    "summary": "The customer reports invoice #8821 shows a charge of $1,240. They state their contract rate is $980/month and ask for someone to look into this.",
+    "company_id": "ARCVAULT",
+    "enrichment": {
+      "entities": {
+        "account_url": null,
+        "error_codes": [],
+        "billed_amount": 1240,
+        "currency_code": "USD",
+        "invoice_number": "8821",
+        "business_impact": null,
+        "contract_amount": 980,
+        "currency_symbol": "$",
+        "product_features": [],
+        "identity_provider": null,
+        "reported_timezone": null,
+        "account_identifier": null,
+        "affected_users_count": null,
+        "reported_incident_time": null,
+        "reported_time_reference": null,
+        "affected_users_description": null
+      },
+      "core_issue": "Invoice #8821 shows a charge of $1,240 while the customer's contract rate is $980/month.",
+      "provenance": "LLM",
+      "urgency_signal": "Actionable billing dispute over the charged amount",
+      "urgency_indicators": [
+        "charge of $1,240 but our contract rate is $980/month"
+      ],
+      "security_concern_detected": false,
+      "service_disruption_reported": false
+    },
+    "escalation": {
+      "reasons": [],
+      "required": false,
+      "rule_ids": [],
+      "review_status": "NOT_REQUIRED"
+    },
+    "request_id": "REQ-873E46892135",
+    "received_at": "2026-12-12T08:24:13.778Z",
+    "classification": {
+      "category": "Billing Issue",
+      "priority": "Medium",
+      "provenance": "LLM",
+      "confidence_score": 0.95,
+      "ambiguity_detected": false,
+      "classification_reason": "Customer disputes the amount charged on invoice #8821 compared to their stated contract rate, which is a billing issue.",
+      "additional_actionable_categories": []
+    },
+    "schema_version": "1.0",
+    "computed_metrics": {
+      "provenance": "DETERMINISTIC",
+      "billing_discrepancy_usd": 260,
+      "billing_discrepancy_cents": 26000
+    },
+    "original_message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?",
+    "processing_status": "COMPLETED",
+    "processing_metadata": {
+      "attempts": 1,
+      "cost_usd": 0,
+      "latency_ms": 2542,
+      "execution_id": "83",
+      "input_tokens": 1900,
+      "processed_at": "2026-12-12T08:24:16.532Z",
+      "output_tokens": 507,
+      "correlation_id": "b12fcded-5b1e-448b-98d1-e76ddae8fc0b",
+      "model_returned": "meta/muse-ember-1.1:free",
+      "prompt_version": "1.0",
+      "model_requested": "meta/muse-ember-1.1:free"
+    },
+    "knowledge_references": []
+  },
+  {
+    "source": "Email",
+    "routing": {
+      "policy_version": "1.0",
+      "routing_reason": "Category Technical Question maps to TECHNICAL_SUPPORT under policy 1.0.",
+      "destination_queue": "TECHNICAL_SUPPORT",
+      "recommended_queue": "TECHNICAL_SUPPORT"
+    },
+    "summary": "Customer asks if there is a way to set up SSO with Okta. They state they are evaluating switching their auth provider. No error, disruption, or billing issue is reported.",
+    "company_id": "ARCVAULT",
+    "enrichment": {
+      "entities": {
+        "account_url": null,
+        "error_codes": [],
+        "billed_amount": null,
+        "currency_code": null,
+        "invoice_number": null,
+        "business_impact": null,
+        "contract_amount": null,
+        "currency_symbol": null,
+        "product_features": [
+          "SSO"
+        ],
+        "identity_provider": "Okta",
+        "reported_timezone": null,
+        "account_identifier": null,
+        "affected_users_count": null,
+        "reported_incident_time": null,
+        "reported_time_reference": null,
+        "affected_users_description": null
+      },
+      "core_issue": "Customer asks how to set up SSO with Okta.",
+      "provenance": "LLM",
+      "urgency_signal": "Informational question with no current impairment",
+      "urgency_indicators": [],
+      "security_concern_detected": false,
+      "service_disruption_reported": false
+    },
+    "escalation": {
+      "reasons": [],
+      "required": false,
+      "rule_ids": [],
+      "review_status": "NOT_REQUIRED"
+    },
+    "request_id": "REQ-77CB72956022",
+    "received_at": "2026-12-12T08:24:21.773Z",
+    "classification": {
+      "category": "Technical Question",
+      "priority": "Low",
+      "provenance": "LLM",
+      "confidence_score": 0.95,
+      "ambiguity_detected": false,
+      "classification_reason": "Customer asks 'is there a way to set up SSO with Okta?', which is a how-to/configuration question with nothing reported broken.",
+      "additional_actionable_categories": []
+    },
+    "schema_version": "1.0",
+    "computed_metrics": {
+      "provenance": "DETERMINISTIC",
+      "billing_discrepancy_usd": null,
+      "billing_discrepancy_cents": null
+    },
+    "original_message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
+    "processing_status": "COMPLETED",
+    "processing_metadata": {
+      "attempts": 1,
+      "cost_usd": 0,
+      "latency_ms": 3453,
+      "execution_id": "85",
+      "input_tokens": 1904,
+      "processed_at": "2026-12-12T08:24:25.356Z",
+      "output_tokens": 529,
+      "correlation_id": "401c46c3-817a-4110-875c-fff660f18db8",
+      "model_returned": "meta/muse-ember-1.1:free",
+      "prompt_version": "1.0",
+      "model_requested": "meta/muse-ember-1.1:free"
+    },
+    "knowledge_references": []
+  },
+  {
+    "source": "Web Form",
+    "routing": {
+      "policy_version": "1.0",
+      "routing_reason": "Escalated (ESC-002); owning team ENGINEERING_SRE recorded as recommended_queue.",
+      "destination_queue": "HUMAN_REVIEW",
+      "recommended_queue": "ENGINEERING_SRE"
+    },
+    "summary": "The customer reports the dashboard stopped loading around 2pm EST. Multiple users are affected, and the customer states the issue is on ArcVault's end after checking their own systems.",
+    "company_id": "ARCVAULT",
+    "enrichment": {
+      "entities": {
+        "account_url": null,
+        "error_codes": [],
+        "billed_amount": null,
+        "currency_code": null,
+        "invoice_number": null,
+        "business_impact": null,
+        "contract_amount": null,
+        "currency_symbol": null,
+        "product_features": [
+          "dashboard"
+        ],
+        "identity_provider": null,
+        "reported_timezone": "EST",
+        "account_identifier": null,
+        "affected_users_count": null,
+        "reported_incident_time": "2pm",
+        "reported_time_reference": null,
+        "affected_users_description": "Multiple users"
+      },
+      "core_issue": "The dashboard stopped loading for multiple users around 2pm EST.",
+      "provenance": "LLM",
+      "urgency_signal": "Dashboard unavailable for multiple users",
+      "urgency_indicators": [
+        "dashboard stopped loading",
+        "Multiple users affected",
+        "around 2pm EST"
+      ],
+      "security_concern_detected": false,
+      "service_disruption_reported": true
+    },
+    "escalation": {
+      "reasons": [
+        "ESC-002: Customer-reported incident/outage (not independently confirmed)"
+      ],
+      "required": true,
+      "rule_ids": [
+        "ESC-002"
+      ],
+      "review_status": "PENDING"
+    },
+    "request_id": "REQ-C13893717261",
+    "received_at": "2026-12-12T08:24:30.659Z",
+    "classification": {
+      "category": "Incident/Outage",
+      "priority": "High",
+      "provenance": "LLM",
+      "confidence_score": 0.95,
+      "ambiguity_detected": false,
+      "classification_reason": "Customer reports the dashboard stopped loading for multiple users, indicating a service disruption rather than a single-user error.",
+      "additional_actionable_categories": []
+    },
+    "schema_version": "1.0",
+    "computed_metrics": {
+      "provenance": "DETERMINISTIC",
+      "billing_discrepancy_usd": null,
+      "billing_discrepancy_cents": null
+    },
+    "original_message": "Your dashboard stopped loading for us around 2pm EST. Checked our end — it's definitely on yours. Multiple users affected.",
+    "processing_status": "ESCALATED",
+    "processing_metadata": {
+      "attempts": 1,
+      "cost_usd": 0,
+      "latency_ms": 3010,
+      "execution_id": "87",
+      "input_tokens": 1898,
+      "processed_at": "2026-12-12T08:24:33.881Z",
+      "output_tokens": 563,
+      "correlation_id": "3c0135d6-074d-4a77-aa80-9da5fb48eed5",
+      "model_returned": "meta/muse-ember-1.1:free",
+      "prompt_version": "1.0",
+      "model_requested": "meta/muse-ember-1.1:free"
+    },
+    "knowledge_references": []
+  }
+]
